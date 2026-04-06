@@ -6,15 +6,17 @@
       "use": "@vercel/python",
       "config": {
         "maxLambdaSize": "50mb",
-        "includeFiles": [
-          "assets/**",
-          "public/**"
-        ]
+        "includeFiles": ["assets/**"]
       }
+    },
+    {
+      "src": "public/**",
+      "use": "@vercel/static"
     }
   ],
   "routes": [
-    { "src": "/api/(.*)", "dest": "/api/index.py" },
-    { "src": "/(.*)",     "dest": "/api/index.py" }
+    { "src": "/api/(.*)",  "dest": "/api/index.py" },
+    { "src": "/logo.png",  "dest": "/public/logo.png" },
+    { "src": "/(.*)",      "dest": "/public/$1" }
   ]
 }
