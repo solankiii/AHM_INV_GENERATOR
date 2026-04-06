@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ace House Media — Receipt Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset & base ─────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --green:      #0D2B1A;
+      --green-mid:  #1A4A2E;
+      --green-light:#2A6642;
+      --olive:      #7A9651;
+      --olive-dark: #5C7A3A;
+      --burgundy:   #5C1010;
+      --cream:      #F7F6F2;
+      --cream-dark: #EEEDE8;
+      --white:      #FFFFFF;
+      --text:       #1A1A1A;
+      --muted:      #6B7280;
+      --border:     #E2E1DC;
+      --shadow:     0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.05);
+      --shadow-lg:  0 4px 8px rgba(0,0,0,.08), 0 12px 32px rgba(0,0,0,.10);
+      --radius:     14px;
+      --radius-sm:  8px;
+    }
+    html { font-family: 'Inter', system-ui, sans-serif; font-size: 15px; }
+    body { background: var(--cream); color: var(--text); min-height: 100vh; }
+
+    /* ── Header ──────────────────────────────────────────────────────── */
+    .header {
+      background: var(--green);
+      padding: 0 32px;
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 12px rgba(0,0,0,.25);
+    }
+    .header-left { display: flex; align-items: center; gap: 14px; }
+    .header-logo {
+      width: 42px; height: 42px;
+      border-radius: 8px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .header-name {
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: -.01em;
+    }
+    .header-sub {
+      color: rgba(255,255,255,.5);
+      font-size: .72rem;
+      font-weight: 400;
+      margin-top: 1px;
+    }
+    .header-badge {
+      background: rgba(255,255,255,.1);
+      border: 1px solid rgba(255,255,255,.15);
+      color: rgba(255,255,255,.8);
+      font-size: .72rem;
+      font-weight: 500;
+      padding: 4px 12px;
+      border-radius: 20px;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+
+    /* ── Main layout ─────────────────────────────────────────────────── */
+    .main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 32px 24px 60px;
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* ── Card ─────────────────────────────────────────────────────────── */
+    .card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 32px;
+    }
+    .card-title {
+      font-size: .7rem;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── Form grid ───────────────────────────────────────────────────── */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .form-grid .full { grid-column: 1 / -1; }
+
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label {
+      font-size: .78rem;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: .01em;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: .9rem;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--white);
+      transition: border-color .15s, box-shadow .15s;
+      outline: none;
+      appearance: none;
+    }
+    .field select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      padding-right: 38px;
+      cursor: pointer;
+    }
+    .field input:focus, .field select:focus {
+      border-color: var(--olive);
+      box-shadow: 0 0 0 3px rgba(122,150,81,.15);
+    }
+    .field input.currency { padding-left: 28px; }
+    .currency-wrap { position: relative; }
+    .currency-wrap::before {
+      content: '₹';
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: .9rem;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .field input[type="date"]::-webkit-calendar-picker-indicator { opacity: .4; cursor: pointer; }
+    .field-hint { font-size: .72rem; color: var(--muted); margin-top: 2px; }
+    .optional-tag {
+      font-size: .65rem;
+      background: var(--cream-dark);
+      color: var(--muted);
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+
+    /* ── Section dividers in form ──────────────────────────────────────── */
+    .form-section { margin-top: 28px; }
+    .form-section:first-child { margin-top: 0; }
+    .section-label {
+      font-size: .68rem;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--green);
+      opacity: .6;
+      margin-bottom: 14px;
+    }
+
+    /* ── Generate button ──────────────────────────────────────────────── */
+    .btn-generate {
+      width: 100%;
+      margin-top: 28px;
+      padding: 15px 24px;
+      background: var(--green);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: .95rem;
+      font-weight: 600;
+      letter-spacing: .01em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: background .15s, transform .1s, box-shadow .15s;
+      box-shadow: 0 2px 8px rgba(13,43,26,.3);
+    }
+    .btn-generate:hover  { background: var(--green-mid); box-shadow: 0 4px 16px rgba(13,43,26,.4); }
+    .btn-generate:active { transform: scale(.99); }
+    .btn-generate:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+    .btn-generate svg { flex-shrink: 0; }
+
+    /* Spinner */
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid rgba(255,255,255,.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Right panel ──────────────────────────────────────────────────── */
+    .right-panel { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 88px; }
+
+    /* Amount badge */
+    .amount-badge {
+      background: var(--olive);
+      border-radius: var(--radius);
+      padding: 24px 28px;
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(122,150,81,.35);
+      position: relative;
+      overflow: hidden;
+    }
+    .amount-badge::before {
+      content: '';
+      position: absolute;
+      top: -30px; right: -30px;
+      width: 120px; height: 120px;
+      background: rgba(255,255,255,.06);
+      border-radius: 50%;
+    }
+    .amount-badge::after {
+      content: '';
+      position: absolute;
+      bottom: -20px; left: 60px;
+      width: 80px; height: 80px;
+      background: rgba(255,255,255,.05);
+      border-radius: 50%;
+    }
+    .badge-label {
+      font-size: .72rem;
+      font-weight: 600;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      opacity: .8;
+      margin-bottom: 6px;
+    }
+    .badge-amount {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -.02em;
+      line-height: 1;
+    }
+    .badge-words {
+      font-size: .75rem;
+      opacity: .75;
+      margin-top: 10px;
+      line-height: 1.4;
+      font-style: italic;
+    }
+
+    /* Preview card */
+    .preview-card { padding: 28px; }
+    .preview-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+    }
+    .preview-row:last-child { border-bottom: none; }
+    .preview-key {
+      font-size: .78rem;
+      color: var(--muted);
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+    .preview-val {
+      font-size: .82rem;
+      font-weight: 600;
+      color: var(--text);
+      text-align: right;
+    }
+    .balance-positive { color: var(--burgundy); }
+    .balance-zero     { color: var(--olive-dark); }
+
+    /* Download button */
+    .btn-download {
+      display: none;
+      width: 100%;
+      padding: 14px;
+      background: var(--olive);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: .9rem;
+      font-weight: 600;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background .15s;
+      box-shadow: 0 2px 8px rgba(122,150,81,.3);
+      text-decoration: none;
+    }
+    .btn-download:hover { background: var(--olive-dark); }
+    .btn-download.visible { display: flex; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      background: var(--green);
+      color: #fff;
+      padding: 14px 20px;
+      border-radius: var(--radius-sm);
+      font-size: .85rem;
+      font-weight: 500;
+      box-shadow: var(--shadow-lg);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: transform .3s cubic-bezier(.34,1.56,.64,1), opacity .3s;
+      z-index: 999;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    /* ── Responsive ───────────────────────────────────────────────────── */
+    @media (max-width: 860px) {
+      .main { grid-template-columns: 1fr; }
+      .right-panel { position: static; }
+      .header { padding: 0 20px; }
+      .header-badge { display: none; }
+    }
+    @media (max-width: 520px) {
+      .main { padding: 16px 14px 48px; gap: 16px; }
+      .card { padding: 22px 18px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .form-grid .full { grid-column: auto; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ──────────────────────────────────────────────────────────────── -->
+<header class="header">
+  <div class="header-left">
+    <img src="/logo.png" alt="Ace House Media" class="header-logo" onerror="this.style.display='none'" />
+    <div>
+      <div class="header-name">Ace House Media</div>
+      <div class="header-sub">Maharashtra, India · communications@acehousemedia.com</div>
+    </div>
+  </div>
+  <span class="header-badge">Receipt Generator</span>
+</header>
+
+<!-- ── Main ─────────────────────────────────────────────────────────────────── -->
+<main class="main">
+
+  <!-- ── Left: Form ──────────────────────────────────────────────────────── -->
+  <div class="card">
+    <div class="card-title">Receipt Details</div>
+
+    <form id="receiptForm" novalidate>
+
+      <!-- Document section -->
+      <div class="form-section">
+        <div class="section-label">Document</div>
+        <div class="form-grid">
+          <div class="field full">
+            <label>Invoice Number</label>
+            <input type="text" id="invoiceNumber" placeholder="e.g. Inv_kra" required />
+          </div>
+          <div class="field">
+            <label>Invoice Date</label>
+            <input type="date" id="invoiceDate" required />
+          </div>
+          <div class="field">
+            <label>Payment Date</label>
+            <input type="date" id="paymentDate" required />
+          </div>
+        </div>
+      </div>
+
+      <!-- Client section -->
+      <div class="form-section">
+        <div class="section-label">Client</div>
+        <div class="form-grid">
+          <div class="field full">
+            <label>Client / Company Name</label>
+            <input type="text" id="clientName" placeholder="e.g. Kraayonz Tattoo Studio" required />
+          </div>
+        </div>
+      </div>
+
+      <!-- Payment section -->
+      <div class="form-section">
+        <div class="section-label">Payment</div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Total Invoice Amount</label>
+            <div class="currency-wrap">
+              <input type="number" id="invoiceAmount" class="currency" min="0" step="1" value="120000" required />
+            </div>
+          </div>
+          <div class="field">
+            <label>Amount Received</label>
+            <div class="currency-wrap">
+              <input type="number" id="amountReceived" class="currency" min="0" step="1" value="60000" required />
+            </div>
+          </div>
+          <div class="field">
+            <label>Payment Mode</label>
+            <select id="paymentMode">
+              <option>Cash</option>
+              <option>UPI</option>
+              <option>Bank Transfer</option>
+              <option>Cheque</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Reference Number <span class="optional-tag">optional</span></label>
+            <input type="text" id="referenceNumber" placeholder="Txn ID, cheque no…" />
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-generate" id="generateBtn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/>
+        </svg>
+        <div class="spinner" id="spinner"></div>
+        <span id="btnLabel">Generate PDF</span>
+      </button>
+
+    </form>
+  </div>
+
+  <!-- ── Right: Preview ───────────────────────────────────────────────────── -->
+  <div class="right-panel">
+
+    <!-- Amount badge -->
+    <div class="amount-badge">
+      <div class="badge-label">Amount Received</div>
+      <div class="badge-amount" id="previewAmount">₹60,000.00</div>
+      <div class="badge-words" id="previewWords">Indian Rupee Sixty Thousand Only</div>
+    </div>
+
+    <!-- Details preview -->
+    <div class="card preview-card">
+      <div class="card-title">Live Preview</div>
+      <div class="preview-row">
+        <span class="preview-key">Invoice #</span>
+        <span class="preview-val" id="prevInvNum">—</span>
+      </div>
+      <div class="preview-row">
+        <span class="preview-key">Invoice Date</span>
+        <span class="preview-val" id="prevInvDate">—</span>
+      </div>
+      <div class="preview-row">
+        <span class="preview-key">Payment Date</span>
+        <span class="preview-val" id="prevPmtDate">—</span>
+      </div>
+      <div class="preview-row">
+        <span class="preview-key">Client</span>
+        <span class="preview-val" id="prevClient">—</span>
+      </div>
+      <div class="preview-row">
+        <span class="preview-key">Mode</span>
+        <span class="preview-val" id="prevMode">Cash</span>
+      </div>
+      <div class="preview-row">
+        <span class="preview-key">Invoice Total</span>
+        <span class="preview-val" id="prevInvAmt">₹1,20,000.00</span>
+      </div>
+      <div class="preview-row">
+        <span class="preview-key">Balance Due</span>
+        <span class="preview-val balance-positive" id="prevBalance">₹60,000.00</span>
+      </div>
+    </div>
+
+    <!-- Download button (shown after generation) -->
+    <a id="downloadBtn" class="btn-download" download>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+      Download PDF
+    </a>
+
+  </div>
+</main>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+  <span id="toastMsg">PDF generated!</span>
+</div>
+
+<script>
+// ── Indian number helpers ─────────────────────────────────────────────────────
+function indianFormat(n) {
+  n = Math.floor(n);
+  const s = String(n);
+  if (s.length <= 3) return s;
+  const last3 = s.slice(-3);
+  let rest = s.slice(0, -3), parts = [];
+  while (rest.length > 2) { parts.unshift(rest.slice(-2)); rest = rest.slice(0, -2); }
+  if (rest) parts.unshift(rest);
+  return parts.join(',') + ',' + last3;
+}
+function fmtCurrency(n) { return '₹' + indianFormat(n) + '.00'; }
+
+// ── Amount to words (Indian system) ──────────────────────────────────────────
+function toWords(n) {
+  n = Math.floor(n);
+  if (n === 0) return 'Zero';
+  const u = ['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine',
+              'Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen',
+              'Seventeen','Eighteen','Nineteen'];
+  const t = ['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+  function sub(x) {
+    if (x < 20) return u[x];
+    if (x < 100) return t[Math.floor(x/10)] + (x%10 ? ' '+u[x%10] : '');
+    return u[Math.floor(x/100)] + ' Hundred' + (x%100 ? ' '+sub(x%100) : '');
+  }
+  let r = '';
+  const cr = Math.floor(n/1e7), lk = Math.floor((n%1e7)/1e5),
+        th = Math.floor((n%1e5)/1e3), rest = n%1e3;
+  if (cr) r += sub(cr) + ' Crore ';
+  if (lk) r += sub(lk) + ' Lakh ';
+  if (th) r += sub(th) + ' Thousand ';
+  if (rest) r += sub(rest);
+  return r.trim();
+}
+
+// ── Date formatting ───────────────────────────────────────────────────────────
+function fmtDate(iso) {
+  if (!iso) return '—';
+  const [y, m, d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+// ── Set defaults ──────────────────────────────────────────────────────────────
+(function setDefaults() {
+  const today = new Date().toISOString().slice(0, 10);
+  document.getElementById('invoiceDate').value = today;
+  document.getElementById('paymentDate').value = today;
+})();
+
+// ── Live preview update ───────────────────────────────────────────────────────
+function updatePreview() {
+  const received  = parseFloat(document.getElementById('amountReceived').value) || 0;
+  const total     = parseFloat(document.getElementById('invoiceAmount').value)  || 0;
+  const balance   = Math.max(0, total - received);
+
+  document.getElementById('previewAmount').textContent = fmtCurrency(received);
+  document.getElementById('previewWords').textContent  =
+      'Indian Rupee ' + toWords(received) + ' Only';
+  document.getElementById('prevInvNum').textContent  = document.getElementById('invoiceNumber').value || '—';
+  document.getElementById('prevInvDate').textContent = fmtDate(document.getElementById('invoiceDate').value);
+  document.getElementById('prevPmtDate').textContent = fmtDate(document.getElementById('paymentDate').value);
+  document.getElementById('prevClient').textContent  = document.getElementById('clientName').value   || '—';
+  document.getElementById('prevMode').textContent    = document.getElementById('paymentMode').value;
+  document.getElementById('prevInvAmt').textContent  = fmtCurrency(total);
+
+  const balEl = document.getElementById('prevBalance');
+  balEl.textContent = fmtCurrency(balance);
+  balEl.className   = 'preview-val ' + (balance === 0 ? 'balance-zero' : 'balance-positive');
+}
+
+// Watch all inputs
+document.querySelectorAll('input, select').forEach(el => el.addEventListener('input', updatePreview));
+updatePreview();
+
+// ── Toast helper ──────────────────────────────────────────────────────────────
+function showToast(msg, duration = 3000) {
+  const toast = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), duration);
+}
+
+// ── Form submit → generate PDF ────────────────────────────────────────────────
+document.getElementById('receiptForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn     = document.getElementById('generateBtn');
+  const spinner = document.getElementById('spinner');
+  const label   = document.getElementById('btnLabel');
+  const dlBtn   = document.getElementById('downloadBtn');
+
+  btn.disabled = true;
+  spinner.style.display = 'block';
+  label.textContent = 'Generating…';
+
+  const payload = {
+    invoice_number:   document.getElementById('invoiceNumber').value,
+    invoice_date:     document.getElementById('invoiceDate').value,
+    payment_date:     document.getElementById('paymentDate').value,
+    client_name:      document.getElementById('clientName').value,
+    invoice_amount:   parseFloat(document.getElementById('invoiceAmount').value) || 0,
+    amount_received:  parseFloat(document.getElementById('amountReceived').value) || 0,
+    payment_mode:     document.getElementById('paymentMode').value,
+    reference_number: document.getElementById('referenceNumber').value,
+  };
+
+  try {
+    const res = await fetch('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: 'Server error' }));
+      throw new Error(err.detail || 'Generation failed');
+    }
+
+    const blob      = await res.blob();
+    const url       = URL.createObjectURL(blob);
+    const invNum    = payload.invoice_number || 'receipt';
+    const pmtDate   = payload.payment_date.replace(/-/g, '');
+    const filename  = `receipt_${invNum}_${pmtDate}.pdf`;
+
+    // Show download button
+    dlBtn.href     = url;
+    dlBtn.download = filename;
+    dlBtn.classList.add('visible');
+
+    // Auto-trigger download
+    const a = document.createElement('a');
+    a.href = url; a.download = filename; a.click();
+
+    showToast('PDF generated successfully!');
+  } catch (err) {
+    showToast('Error: ' + err.message, 5000);
+    console.error(err);
+  } finally {
+    btn.disabled = false;
+    spinner.style.display = 'none';
+    label.textContent = 'Generate PDF';
+  }
+});
+</script>
+</body>
+</html>

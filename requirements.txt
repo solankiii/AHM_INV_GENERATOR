@@ -1,0 +1,5 @@
+fastapi>=0.104.0
+mangum>=0.17.0
+reportlab>=4.1.0
+num2words>=0.5.13
+Pillow>=10.0.0
